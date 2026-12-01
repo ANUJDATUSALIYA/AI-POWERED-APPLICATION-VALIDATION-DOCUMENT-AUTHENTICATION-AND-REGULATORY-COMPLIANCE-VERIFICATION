@@ -153,9 +153,23 @@ h1{font:700 26px/1.2 Manrope,sans-serif;letter-spacing:-.7px;color:#212a3c;margi
 .upload-zone input{display:none}
 .upload-zone strong{font-size:11px;color:#58657f}
 .upload-zone span{font-size:9px;color:#a0a8b5;font-weight:400}
+.document-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.document-upload-section{display:grid;align-content:start;gap:9px;border:1px solid #eaedf2;border-radius:9px;padding:12px;min-width:0}
+.document-upload-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.document-upload-heading>div{display:grid;gap:4px}
+.document-upload-heading strong{font-size:11px;color:#465168}
+.document-upload-heading small,.document-upload-count{font-size:9px;color:#9aa2b2}
+.document-upload-count{white-space:nowrap}
+.document-upload-section .upload-zone{min-height:88px}
 .selected-files{display:grid;gap:6px}
 .selected-files span{display:flex;align-items:center;gap:7px;font-size:10px;color:#687387;background:#f7f8fb;padding:7px 9px;border-radius:6px}
 .selected-files small{margin-left:auto;color:#a0a8b5}
+.selected-file-row{display:flex;align-items:center;gap:6px;min-width:0}
+.selected-file-row>span{flex:1;min-width:0}
+.selected-file-row>span strong{overflow-wrap:anywhere;font-weight:500}
+.remove-file{width:28px;height:28px;flex:none;border:0;border-radius:6px;background:#f7f8fb;color:#8d97a8;display:grid;place-items:center}
+.remove-file:hover{background:#fff0ef;color:#c46f6f}
+.upload-limit-note{margin:0;color:#929bad;font-size:9px}
 .modal-disclaimer{display:flex;align-items:center;gap:7px;font-size:9px;color:#818b9d;padding:8px;background:#f8f9fc;border-radius:6px}
 .modal-disclaimer svg{color:#7488d9}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
@@ -335,3 +349,4 @@ h1{font:700 26px/1.2 Manrope,sans-serif;letter-spacing:-.7px;color:#212a3c;margi
 @media(max-width:1100px){.page-wrap{padding:25px 24px 35px}.topbar{padding:0 24px}.sidebar{width:220px}.main-area{margin-left:220px}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:minmax(0,1.3fr) minmax(270px,.9fr)}.review-layout{grid-template-columns:minmax(0,1.3fr) minmax(260px,.9fr)}}
 @media(max-width:800px){.sidebar{transform:translateX(-100%);transition:transform .22s;box-shadow:none}.sidebar-open{transform:translateX(0);box-shadow:8px 0 30px #17243a18}.main-area{margin-left:0}.mobile-menu{position:fixed;display:grid;place-items:center;top:16px;left:12px;width:32px;height:32px;border:1px solid #e9ecf2;border-radius:7px;background:#fff;z-index:30;color:#67738b}.topbar{padding-left:54px}.dashboard-grid{grid-template-columns:1fr}.agents-panel{min-height:unset}.review-layout{grid-template-columns:1fr}.review-aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.workflow-card{grid-column:span 2}.reference-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.page-wrap{padding:22px 14px 30px}.topbar{height:56px;padding-right:13px}.topbar-right{gap:7px}.environment-pill{display:none}.breadcrumbs{font-size:10px}.welcome-row{align-items:flex-start;gap:12px}.welcome-row>.button{margin-top:3px}.welcome-row h1,.review-title-row h1{font-size:22px}.welcome-row p{max-width:240px;line-height:1.5}.metrics-grid{gap:8px}.metric-card{min-height:108px;padding:12px}.metric-top{font-size:9px}.metric-value{font-size:22px}.metric-foot{font-size:8px}.trend-panel,.agents-panel,.recent-panel,.review-section,.risk-panel,.reviewer-panel,.source-panel{padding:13px}.chart-legend{gap:7px}.chart-legend span{font-size:8px}.chart-wrap{height:165px}.panel-heading h2{font-size:12px}.disclaimer-strip{align-items:flex-start;font-size:9px;line-height:1.5}.disclaimer-strip a{display:none}.table-toolbar{flex-wrap:wrap}.searchbox{min-width:0;flex:1}.filter-select{max-width:140px}.data-table th{padding:12px 8px 8px;font-size:8px}.data-table td{padding:9px 8px}.review-title-row{align-items:flex-start;gap:10px}.review-title-actions{flex-direction:column-reverse;align-items:flex-end}.review-title-actions .button{font-size:9px;padding:0 8px}.fields-grid{grid-template-columns:1fr 1fr}.review-aside{grid-template-columns:1fr}.workflow-card{grid-column:auto}.reference-list{grid-template-columns:1fr}.source-card{align-items:flex-start;flex-wrap:wrap}.source-card .button{margin-left:51px}.source-details strong{line-height:1.5}.source-count{font-size:8px;white-space:nowrap}.login-brand{left:20px;top:20px}.login-card{padding:22px}.login-foot{font-size:9px}.modal-card{padding:18px}.modal-heading h2{font-size:18px}}
+@media(max-width:700px){.document-upload-grid{grid-template-columns:1fr}}

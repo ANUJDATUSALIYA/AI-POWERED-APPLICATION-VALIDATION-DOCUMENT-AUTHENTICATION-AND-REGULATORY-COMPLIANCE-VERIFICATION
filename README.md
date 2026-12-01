@@ -38,6 +38,8 @@ For VS Code **Live Server**, build the frontend first with `npm run build`, then
 ## What works
 
 - Separate routes for the overview dashboard, application list, new-application upload, individual review, and regulatory library.
+- The new-application form has separate upload sections for Aadhaar, PAN, passport, driving licence, voter ID, utility bills, bank statements, and other identity/address documents. All sections are optional; upload multiple files per section, up to 8 total.
+- Nine clearly marked synthetic PDFs are available in `backend/sample_documents/` for testing the upload sections. Regenerate them from the `backend` folder with `python -m scripts.generate_sample_documents`. Startup also adds one idempotent synthetic review case with eight document categories; all identifiers are placeholders.
 - JWT sign-in, a seeded synthetic case queue, dashboard metrics, case detail, reviewer decisions, and PDF report downloads.
 - Reviewer field corrections preserve original extractions and record the reason, reviewer, timestamp, and before/after values in an audit trail. Exact duplicate uploads are flagged, and reports include an exportable reviewer checklist.
 - PDF text extraction with PyMuPDF and image OCR when Tesseract is installed and configured. The API reports when OCR is unavailable; it does not pretend empty OCR is a successful extraction.

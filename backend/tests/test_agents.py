@@ -1,7 +1,16 @@
+from pathlib import Path
+
 import pymupdf
 import pytest
 
 from app.agents import run_pipeline
+from app.demo_data import (
+    DEMO_ADDRESS,
+    DEMO_APPLICANT_EMAIL,
+    DEMO_APPLICANT_NAME,
+    DEMO_DATE_OF_BIRTH,
+    DEMO_DOCUMENTS,
+)
 from app.regulations import retrieve
 
 
@@ -120,3 +129,43 @@ def test_pipeline_flags_byte_identical_documents_as_duplicates():
     assert result["duplicate_documents"] == [{"filename": "copy.pdf", "duplicate_of": "passport.pdf"}]
     assert any(item["field"] == "duplicate_document" for item in result["validation"]["errors"])
     assert not result["validation"]["passed"]
+
+
+def test_synthetic_sample_documents_extract_matching_identity_fields():
+    sample_dir = Path(__file__).resolve().parents[1] / "sample_documents"
+    assert all((sample_dir / item["filename"]).is_file() for item in DEMO_DOCUMENTS)
+    sample_documents = DEMO_DOCUMENTS[:8]
+    documents = [
+        {
+            "filename": item["filename"],
+            "content_type": "application/pdf",
+            "content": (sample_dir / item["filename"]).read_bytes(),
+        }
+        for item in sample_documents
+    ]
+
+    result = run_pipeline(
+        documents,
+        DEMO_APPLICANT_NAME,
+        DEMO_APPLICANT_EMAIL,
+        document_types=[item["type"] for item in sample_documents],
+    )
+
+    assert [item["document_type"] for item in result["documents"]] == [
+        item["type"] for item in sample_documents
+    ]
+    assert result["extracted"]["full_name"]["value"] == DEMO_APPLICANT_NAME
+    assert result["extracted"]["date_of_birth"]["value"] == DEMO_DATE_OF_BIRTH
+    assert result["extracted"]["address"]["value"] == DEMO_ADDRESS
+    assert {item["status"] for item in result["validation"]["cross_document_checks"]} == {"match"}
+
+    other_identity = DEMO_DOCUMENTS[-1]
+    other_result = run_pipeline(
+        [{
+            "filename": other_identity["filename"],
+            "content_type": "application/pdf",
+            "content": (sample_dir / other_identity["filename"]).read_bytes(),
+        }],
+        document_types=[other_identity["type"]],
+    )
+    assert other_result["documents"][0]["document_type"] == "identity_document"

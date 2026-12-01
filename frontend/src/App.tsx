@@ -17,6 +17,19 @@ type DashboardData = {
   agents: { name: string; status: string }[];
 };
 
+const DOCUMENT_SECTIONS = [
+  { type: "aadhaar", label: "Aadhaar card", description: "Identity proof" },
+  { type: "pan_card", label: "PAN card", description: "Tax identity proof" },
+  { type: "passport", label: "Passport", description: "Identity and address proof" },
+  { type: "driving_licence", label: "Driving licence", description: "Identity and address proof" },
+  { type: "voter_id", label: "Voter ID", description: "Identity and address proof" },
+  { type: "utility_bill", label: "Utility bill", description: "Address proof" },
+  { type: "bank_statement", label: "Bank statement", description: "Address and account proof" },
+  { type: "address_proof", label: "Other address proof", description: "Supporting address document" },
+  { type: "identity_document", label: "Other identity document", description: "Supporting identity document" },
+] as const;
+type DocumentType = typeof DOCUMENT_SECTIONS[number]["type"];
+
 function useAuth() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(localStorage.getItem("verity_token")));
   useEffect(() => {
@@ -270,20 +283,47 @@ function NewApplicationPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [filesByType, setFilesByType] = useState<Record<DocumentType, File[]>>({
+    aadhaar: [],
+    pan_card: [],
+    passport: [],
+    driving_licence: [],
+    voter_id: [],
+    utility_bill: [],
+    bank_statement: [],
+    address_proof: [],
+    identity_document: [],
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const selectedDocuments = DOCUMENT_SECTIONS.flatMap(({ type }) =>
+    filesByType[type].map((file) => ({ file, type })),
+  );
+  function addFiles(type: DocumentType, files: FileList | File[]) {
+    const addedFiles = Array.from(files);
+    if (!addedFiles.length) return;
+    setFilesByType((current) => ({ ...current, [type]: [...current[type], ...addedFiles] }));
+  }
+  function removeFile(type: DocumentType, index: number) {
+    setFilesByType((current) => ({
+      ...current,
+      [type]: current[type].filter((_, fileIndex) => fileIndex !== index),
+    }));
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
-    if (!files.length) { setError("Choose at least one PDF, JPG, or PNG document."); return; }
-    if (files.length > 8) { setError("Upload up to 8 documents per application."); return; }
-    const oversizedFile = files.find((file) => file.size > 12 * 1024 * 1024);
-    if (oversizedFile) { setError(`${oversizedFile.name} exceeds the 12 MB per-file limit.`); return; }
+    if (!selectedDocuments.length) { setError("Choose at least one PDF, JPG, or PNG document."); return; }
+    if (selectedDocuments.length > 8) { setError("Upload up to 8 documents per application."); return; }
+    const oversizedFile = selectedDocuments.find(({ file }) => file.size > 12 * 1024 * 1024);
+    if (oversizedFile) { setError(`${oversizedFile.file.name} exceeds the 12 MB per-file limit.`); return; }
     const form = new FormData();
     form.append("applicant_name", name);
     form.append("email", email);
-    files.forEach((file) => form.append("files", file));
+    selectedDocuments.forEach(({ file, type }) => {
+      form.append("files", file);
+      form.append("document_types", type);
+    });
     setBusy(true);
     try {
       const response = await api.post<Application>("/applications", form);
@@ -291,19 +331,49 @@ function NewApplicationPage() {
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
-  function acceptDroppedFiles(event: React.DragEvent<HTMLLabelElement>) {
+  function acceptDroppedFiles(event: React.DragEvent<HTMLLabelElement>, type: DocumentType) {
     event.preventDefault();
-    setFiles(Array.from(event.dataTransfer.files));
+    addFiles(type, event.dataTransfer.files);
   }
   return <>
     <button className="back-link" onClick={() => navigate("/applications")}><ArrowLeft size={15} /> Back to applications</button>
-    <div className="welcome-row"><div><div className="eyebrow">START A REVIEW</div><h1>New application</h1><p className="muted">Upload 2–3 documents for same-person consistency checks. Use synthetic or authorized documents.</p></div></div>
+    <div className="welcome-row"><div><div className="eyebrow">START A REVIEW</div><h1>New application</h1><p className="muted">Add documents to their matching sections for same-person consistency checks. Use synthetic or authorized documents.</p></div></div>
     <section className="panel new-application-panel">
     <form onSubmit={submit} className="modal-form">
       <label>Applicant name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam Taylor" minLength={2} required /></label>
       <label>Email address <span className="optional">(optional)</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="sam@example.test" /></label>
-      <label className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={acceptDroppedFiles}><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} /><UploadCloud size={24} /><strong>{files.length ? `${files.length} document${files.length === 1 ? "" : "s"} selected` : "Drop documents here or browse"}</strong><span>PDF, JPG or PNG · up to 12 MB each · max 8 files</span></label>
-      {!!files.length && <div className="selected-files">{files.map((file) => <span key={file.name}><FileText size={14} />{file.name}<small>{formatBytes(file.size)}</small></span>)}</div>}
+      <div className="document-upload-grid">
+        {DOCUMENT_SECTIONS.map((section) => {
+          const sectionFiles = filesByType[section.type];
+          return <section className="document-upload-section" key={section.type}>
+            <div className="document-upload-heading">
+              <div><strong>{section.label}</strong><small>{section.description}</small></div>
+              <span className="document-upload-count">{sectionFiles.length} selected</span>
+            </div>
+            <label className="upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => acceptDroppedFiles(event, section.type)}>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                multiple
+                onChange={(event) => {
+                  addFiles(section.type, event.currentTarget.files || []);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <UploadCloud size={21} />
+              <strong>Drop files here or browse</strong>
+              <span>PDF, JPG or PNG · up to 12 MB each</span>
+            </label>
+            {!!sectionFiles.length && <div className="selected-files">{sectionFiles.map((file, index) =>
+              <div className="selected-file-row" key={`${file.name}-${index}`}>
+                <span><FileText size={14} /><strong>{file.name}</strong><small>{formatBytes(file.size)}</small></span>
+                <button type="button" className="remove-file" aria-label={`Remove ${file.name}`} onClick={() => removeFile(section.type, index)}><X size={14} /></button>
+              </div>,
+            )}</div>}
+          </section>;
+        })}
+      </div>
+      <p className="upload-limit-note">{selectedDocuments.length} of 8 documents selected. Each section is optional; you can add multiple files to a section.</p>
       {error && <div className="error-banner">{error}</div>}
       <div className="modal-disclaimer"><ShieldCheck size={14} /> Files are processed for this review and are not stored by the demo.</div>
       <div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => navigate("/applications")}>Cancel</button><button className="button button-primary" disabled={busy}>{busy ? "Analyzing documents..." : "Run verification"}<ArrowRight size={15} /></button></div>

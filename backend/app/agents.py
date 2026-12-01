@@ -27,6 +27,7 @@ DOC_TYPES = (
     ("bank_statement", re.compile(r"\b(?:bank statement|account statement|statement of account)\b", re.I)),
     ("address_proof", re.compile(r"\b(?:proof of address|residential address|address proof)\b", re.I)),
 )
+SUPPORTED_DOCUMENT_TYPES = {kind for kind, _ in DOC_TYPES} | {"identity_document"}
 DATE_VALUE = r"(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}[/-]\d{2}[/-]\d{2})"
 FIELD_PATTERNS = {
     "full_name": re.compile(r"(?im)^\s*(?:applicant\s+name|full\s+name|name\s+of\s+(?:the\s+)?(?:holder|applicant)|name)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,79})\s*$"),
@@ -81,6 +82,7 @@ def _find_exact_duplicates(documents: list[DocumentInput]) -> list[dict[str, str
 
 class PipelineState(TypedDict, total=False):
     documents: list[DocumentInput]
+    document_types: list[str]
     applicant_name: str
     applicant_email: str
     parsed: list[dict[str, Any]]
@@ -92,7 +94,7 @@ class PipelineState(TypedDict, total=False):
     agents: list[dict[str, str]]
 
 
-def _read_document(document: DocumentInput) -> dict[str, Any]:
+def _read_document(document: DocumentInput, declared_type: str | None = None) -> dict[str, Any]:
     name = document["filename"].replace("\\", "/").rsplit("/", 1)[-1] or "document"
     content = document["content"]
     if len(content) > MAX_FILE_BYTES:
@@ -166,7 +168,15 @@ def _read_document(document: DocumentInput) -> dict[str, Any]:
     except (OSError, ValueError):
         metadata = {}
 
-    document_type = _document_type(name, text)
+    if declared_type is not None and declared_type not in SUPPORTED_DOCUMENT_TYPES:
+        raise ValueError(f"{declared_type} is not a supported document section")
+    detected_type = _document_type(name, text)
+    document_type = detected_type
+    if detected_type == "unknown" and declared_type:
+        document_type = declared_type
+        warnings.append("Document type was not detected; the selected upload section was used. Verify the original.")
+    elif detected_type != "unknown" and declared_type and declared_type != detected_type:
+        warnings.append("The selected upload section differs from the detected document type; verify the original.")
     if document_type == "unknown":
         warnings.append("Document type could not be identified from its filename or readable text.")
     if not text.strip():
@@ -187,7 +197,11 @@ def _read_document(document: DocumentInput) -> dict[str, Any]:
 
 
 def intake_agent(state: PipelineState) -> PipelineState:
-    parsed = [_read_document(document) for document in state["documents"]]
+    document_types = state.get("document_types", [])
+    parsed = [
+        _read_document(document, document_types[index] if index < len(document_types) else None)
+        for index, document in enumerate(state["documents"])
+    ]
     return {"parsed": parsed, "agents": [{"name": "Intake", "status": "complete", "detail": f"Read {len(parsed)} document(s); originals were not persisted."}]}
 
 
@@ -546,9 +560,11 @@ def run_pipeline(
     documents: list[DocumentInput],
     applicant_name: str = "",
     applicant_email: str = "",
+    document_types: list[str] | None = None,
 ) -> dict[str, Any]:
     state: PipelineState = {
         "documents": documents,
+        "document_types": document_types or [],
         "applicant_name": applicant_name,
         "applicant_email": applicant_email,
         "agents": [],
